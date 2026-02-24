@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
+import feedparser
+import httpx
+
+from backend.core.config import settings
+from backend.feeds.base import BaseFeed
+
+logger = logging.getLogger(__name__)
+
+
+class RSSFeed(BaseFeed):
+    """Aggregates multiple RSS feeds for crisis monitoring and disinformation tracking."""
+
+    name = "rss"
+    interval_seconds = 300  # 5 minutes
+
+    def __init__(self):
+        super().__init__()
+        self._seen_ids: set[str] = set()
+        self._max_seen = 10000
+
+    async def fetch(self) -> list[dict[str, Any]]:
+        feeds = settings.rss_feed_list
+        if not feeds:
+            return []
+
+        all_entries = []
+        async with httpx.AsyncClient(timeout=30) as client:
+            for feed_url in feeds:
+                try:
+                    resp = await client.get(feed_url)
+                    resp.raise_for_status()
+                    parsed = feedparser.parse(resp.text)
+                    for entry in parsed.entries:
+                        entry_id = entry.get("id") or entry.get("link", "")
+                        if entry_id and entry_id not in self._seen_ids:
+                            self._seen_ids.add(entry_id)
+                            all_entries.append({
+                                "id": entry_id,
+                                "title": entry.get("title", ""),
+                                "summary": entry.get("summary", ""),
+                                "link": entry.get("link", ""),
+                                "published": entry.get("published", ""),
+                                "source": feed_url,
+                            })
+                except Exception:
+                    logger.warning("Failed to fetch RSS feed: %s", feed_url)
+
+        # Cap seen IDs
+        if len(self._seen_ids) > self._max_seen:
+            self._seen_ids = set(list(self._seen_ids)[-self._max_seen:])
+
+        return all_entries
+
+    async def normalize(self, raw_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        signals = []
+        for entry in raw_data:
+            # Basic severity heuristic from keywords
+            text = (entry.get("title", "") + " " + entry.get("summary", "")).lower()
+            severity = 1
+            if any(w in text for w in ["war", "attack", "killed", "explosion", "crisis", "emergency"]):
+                severity = 4
+            elif any(w in text for w in ["protest", "sanctions", "threat", "conflict", "tensions"]):
+                severity = 3
+            elif any(w in text for w in ["warning", "concern", "risk", "instability"]):
+                severity = 2
+
+            signals.append({
+                "module": "crisis",
+                "category": "news",
+                "severity": severity,
+                "location": "",
+                "timestamp": datetime.now(timezone.utc),
+                "summary": entry.get("title", ""),
+                "raw_data": entry,
+                "entity_ids": [],
+            })
+        return signals
