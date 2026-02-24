@@ -1,4 +1,4 @@
-# OSIRIS — Unified All-Source Intelligence Platform
+# OSIRIS — Operational Signal Integration, Reporting & Intelligence Synthesis
 
 > Real-time intelligence fusion from 14 modules, 12+ live data feeds, AI-powered analysis, Structured Analytic Techniques (ACH, KAC, BLUF), 10 external tool integrations, and interactive 3D globe visualization.
 

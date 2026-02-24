@@ -155,7 +155,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="OSIRIS",
-    description="Unified All-Source Intelligence Platform",
+    description="Operational Signal Integration, Reporting & Intelligence Synthesis",
     version="1.4.0",
     lifespan=lifespan,
 )

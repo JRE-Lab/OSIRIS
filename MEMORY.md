@@ -3,8 +3,8 @@
 > This file is loaded at the start of each Claude Code session to provide context.
 
 ## Quick Reference
-- **Project**: OSIRIS — Unified All-Source Intelligence Platform
-- **Version**: v1.3.0 (2026-02-24)
+- **Project**: OSIRIS — Operational Signal Integration, Reporting & Intelligence Synthesis
+- **Version**: v1.4.0 (2026-02-24)
 - **Local path**: C:\Users\jrell\OneDrive\Desktop\OSIRIS v1.0.0\OSIRIS
 - **Backend**: Python FastAPI on port 8000
 - **Frontend**: Next.js 16 on port 3004
@@ -13,12 +13,12 @@
 
 ## Architecture
 - `backend/main.py` — FastAPI app, feed registration, WebSocket, lifespan, rate limiter, backup scheduler
-- `backend/core/` — database.py (15 ORM models), ai_engine.py (Claude), event_bus.py, config.py, schemas.py, auth.py (JWT), audit.py, rate_limit.py, webhooks.py, backup.py, translator.py
-- `backend/modules/` — 12 intelligence modules (crisis, actors, social, finint, orbat, masint, supply_chain, sigint, crypto, disinfo, geospatial, maritime)
+- `backend/core/` — database.py (19 ORM models), ai_engine.py (Claude + ACH/KAC/BLUF), event_bus.py, config.py, schemas.py, auth.py (JWT), audit.py, rate_limit.py, webhooks.py, backup.py, translator.py
+- `backend/modules/` — 14 intelligence modules (crisis, actors, social, finint, orbat, masint, supply_chain, sigint, crypto, disinfo, geospatial, maritime, wmd, counterintel)
 - `backend/feeds/` — 12+ feeds (rss, gdelt, ais, opensky, coingecko, reddit, faa_flights, newsapi, twitter, ofac, telegram, sentinel)
 - `backend/integrations/` — 10 external tool clients (misp, opencti, shodan, thehive, spiderfoot, maltego, sigma, yara, geoserver, metabase)
 - `backend/api/routes/` — dashboard, entities, signals, alerts, reports, modules, feeds, integrations, auth, admin
-- `frontend/src/app/` — 21+ pages
+- `frontend/src/app/` — 22+ pages (incl. /wmd, /counterintel)
 - `frontend/src/components/` — GlobeView.tsx (3D globe), LeafletMap.tsx (maps), FlightMap.tsx (plane icons + paths), Sidebar.tsx
 
 ## Active Feeds
@@ -85,7 +85,9 @@
 - Alerts: GET /api/alerts
 - Feeds: GET /api/feeds/status
 - Health: GET /api/health
-- Reports: POST /api/reports/generate (AI brief), POST /api/reports/generate-full (full intel report)
+- Reports: POST /api/reports/generate (AI brief), POST /api/reports/generate-full (full intel report), POST /api/reports/generate-bluf (BLUF), POST /api/reports/ach (ACH), POST /api/reports/key-assumptions-check (KAC)
+- WMD: GET /api/modules/wmd/facilities, GET /api/modules/wmd/indicators
+- Counterintel: GET /api/modules/counterintel/personnel, GET /api/modules/counterintel/access-logs
 - Auth: POST /api/auth/login, GET /api/auth/me
 - Admin: GET /api/admin/audit, POST /api/admin/backups
 - Integrations: GET /api/integrations/status

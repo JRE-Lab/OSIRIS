@@ -7,7 +7,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "OSIRIS — All-Source Intelligence Platform",
+  title: "OSIRIS — Operational Signal Integration, Reporting & Intelligence Synthesis",
   description: "Unified intelligence analysis and real-time monitoring",
 };
 

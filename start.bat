@@ -1,5 +1,5 @@
 @echo off
-title OSIRIS - All-Source Intelligence Platform
+title OSIRIS - Operational Signal Integration, Reporting & Intelligence Synthesis
 color 0A
 
 echo.
@@ -9,7 +9,7 @@ echo ██    ██ ███████ ██ ██████  ██ �
 echo ██    ██      ██ ██ ██   ██ ██      ██
 echo  ██████  ███████ ██ ██   ██ ██ ███████
 echo.
-echo  Unified All-Source Intelligence Platform v1.1.0
+echo  Operational Signal Integration, Reporting ^& Intelligence Synthesis v1.4.0
 echo.
 
 :: Check Python

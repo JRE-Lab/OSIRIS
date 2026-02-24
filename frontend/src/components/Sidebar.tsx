@@ -75,7 +75,7 @@ export function Sidebar() {
           <span className="text-xs ml-2 text-gray-500">v1.4.0</span>
         </h1>
         <p className="text-[10px] text-gray-500 mt-0.5 uppercase tracking-widest">
-          All-Source Intelligence
+          Signal Integration & Intel Synthesis
         </p>
       </div>
 

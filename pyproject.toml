@@ -5,7 +5,7 @@ build-backend = "setuptools.backends._legacy:_Backend"
 [project]
 name = "osiris"
 version = "1.0.0"
-description = "OSIRIS — Unified All-Source Intelligence Platform"
+description = "OSIRIS — Operational Signal Integration, Reporting & Intelligence Synthesis"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",

@@ -1,4 +1,4 @@
-# OSIRIS — Next Steps & Recommendations
+# OSIRIS (Operational Signal Integration, Reporting & Intelligence Synthesis) — Next Steps & Recommendations
 
 > Current state: **v1.4.0** — 98+ backend routes, 22 frontend pages, 14 modules, 12+ feeds, 10 integrations, 3 SAT methods, WMD/CBRNE tracking, counterintel insider threat detection
 

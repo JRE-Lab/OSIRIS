@@ -204,7 +204,7 @@ Produce a COMPREHENSIVE intelligence report (aim for 3000-5000 words) using the 
 # {params.get('title', 'Intelligence Assessment')}
 **Classification:** UNCLASSIFIED // FOR OFFICIAL USE ONLY
 **DTG:** [current date-time group]
-**Prepared by:** OSIRIS All-Source Intelligence Platform
+**Prepared by:** OSIRIS (Operational Signal Integration, Reporting & Intelligence Synthesis)
 
 ---
 
