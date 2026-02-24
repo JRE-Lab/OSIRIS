@@ -1,4 +1,4 @@
-"""Module-specific API routes for all 11 intelligence modules."""
+"""Module-specific API routes for all 13 intelligence modules."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.database import (
+    CounterIntelAccessLog,
+    CounterIntelPersonnel,
     CryptoAddress,
     DisinfoNarrative,
     FinintTransaction,
@@ -18,6 +20,8 @@ from backend.core.database import (
     Signal,
     SocialNetworkNode,
     SupplyChainSupplier,
+    WmdFacility,
+    WmdIndicator,
     get_session,
 )
 
@@ -277,4 +281,97 @@ async def geospatial_rois(
             "alert_enabled": r.alert_enabled,
         }
         for r in result.scalars().all()
+    ]
+
+
+# ── WMD / CBRNE ──────────────────────────────
+
+@router.get("/wmd/facilities")
+async def wmd_facilities(
+    db: AsyncSession = Depends(get_session),
+):
+    """Get all monitored WMD/CBRNE facilities."""
+    result = await db.execute(
+        select(WmdFacility).order_by(WmdFacility.risk_score.desc())
+    )
+    return [
+        {
+            "id": f.id, "name": f.name, "facility_type": f.facility_type,
+            "country": f.country, "lat": f.lat, "lon": f.lon,
+            "status": f.status, "risk_score": f.risk_score,
+            "threat_level": f.threat_level,
+            "last_activity": str(f.last_activity) if f.last_activity else None,
+            "monitoring_priority": f.monitoring_priority, "notes": f.notes,
+        }
+        for f in result.scalars().all()
+    ]
+
+
+@router.get("/wmd/indicators")
+async def wmd_indicators(
+    facility_id: int | None = Query(None),
+    db: AsyncSession = Depends(get_session),
+):
+    """Get proliferation I&W indicators."""
+    stmt = select(WmdIndicator).order_by(WmdIndicator.detected_at.desc())
+    if facility_id is not None:
+        stmt = stmt.where(WmdIndicator.facility_id == facility_id)
+    result = await db.execute(stmt.limit(200))
+    return [
+        {
+            "id": ind.id, "facility_id": ind.facility_id,
+            "indicator_type": ind.indicator_type,
+            "facility_type": ind.facility_type,
+            "description": ind.description,
+            "confidence": ind.confidence, "severity": ind.severity,
+            "country": ind.country, "status": ind.status,
+            "detected_at": str(ind.detected_at),
+        }
+        for ind in result.scalars().all()
+    ]
+
+
+# ── Counterintelligence ──────────────────────
+
+@router.get("/counterintel/personnel")
+async def counterintel_personnel(
+    db: AsyncSession = Depends(get_session),
+):
+    """Get personnel with insider threat risk scores."""
+    result = await db.execute(
+        select(CounterIntelPersonnel).order_by(CounterIntelPersonnel.risk_score.desc())
+    )
+    return [
+        {
+            "id": p.id, "user_id": p.user_id, "name": p.name,
+            "department": p.department, "clearance": p.clearance,
+            "risk_score": p.risk_score, "alert_count": p.alert_count,
+            "last_activity": str(p.last_activity) if p.last_activity else None,
+        }
+        for p in result.scalars().all()
+    ]
+
+
+@router.get("/counterintel/access-logs")
+async def counterintel_access_logs(
+    user_id: str = Query(""),
+    flagged_only: bool = Query(False),
+    limit: int = Query(100, le=500),
+    db: AsyncSession = Depends(get_session),
+):
+    """Get access logs, optionally filtered by user or flagged status."""
+    stmt = select(CounterIntelAccessLog).order_by(CounterIntelAccessLog.timestamp.desc())
+    if user_id:
+        stmt = stmt.where(CounterIntelAccessLog.user_id == user_id)
+    if flagged_only:
+        stmt = stmt.where(CounterIntelAccessLog.flagged == True)
+    result = await db.execute(stmt.limit(limit))
+    return [
+        {
+            "id": log.id, "user_id": log.user_id, "event_type": log.event_type,
+            "status": log.status, "asset_id": log.asset_id,
+            "asset_path": log.asset_path, "bytes_out": log.bytes_out,
+            "flagged": log.flagged, "timestamp": str(log.timestamp),
+        }
+        for log in result.scalars().all()
     ]

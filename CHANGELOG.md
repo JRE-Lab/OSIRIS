@@ -1,5 +1,72 @@
 # OSIRIS Changelog
 
+## v1.4.0 (2026-02-24) — WMD/CBRNE + Counterintelligence + SAT/BLUF Integration
+
+### New Intelligence Modules (2)
+- **WMD/CBRNE Proliferation Tracking** — Facility monitoring, I&W indicators (7 types), dual-use keyword scanner, threat-level classification, country risk assessment
+- **Counterintelligence / Insider Threat Detection** — 7-rule anomaly engine (failed logins, off-hours access, high-volume file access, clearance violations, unapproved access, large transfers, USB exfiltration correlation), composite user risk scoring
+
+### Structured Analytic Techniques (SAT)
+- **Analysis of Competing Hypotheses (ACH)** — AI-powered consistency matrix across multiple hypotheses with evidence weighting
+- **Key Assumptions Check (KAC)** — Identifies linchpin assumptions, evaluates vulnerability, suggests collection priorities
+- **BLUF Intelligence Briefs** — IC-standard Bottom Line Up Front format with confidence levels, evidence basis, alternative hypotheses, and indicator watchlists
+
+### WMD Cross-Module Signal Tagging
+- GDELT and RSS feeds now auto-tag articles containing WMD/CBRNE keywords (20 keywords: nuclear, centrifuge, uranium, missile test, nerve agent, etc.)
+- Tagged articles duplicated to `wmd` module as `proliferation_intel` signals with severity floor of 3
+- Enables WMD dashboard to receive real-time open-source proliferation intelligence
+
+### Seed Data
+- 8 WMD facilities (Natanz, Yongbyon, Parchin, Al-Muthanna, Sanumdong, Khushab, Wuhan IoV, Shahid Hemmat)
+- 10 I&W indicators across procurement, construction, testing, transport, personnel, emissions, financial
+- 7 proliferation intel signals
+- 8 counterintel personnel with risk scores (5-85)
+- ~700 access log events including anomalous patterns for insider threat detection demos
+
+### New Database Tables (4)
+- `wmd_facilities` — 13 columns (name, type, country, coordinates, risk score, threat level, monitoring priority)
+- `wmd_indicators` — 11 columns (facility FK, indicator type, confidence, severity, status)
+- `counterintel_personnel` — 9 columns (user ID, clearance, department, risk score, alert count)
+- `counterintel_access_logs` — 10 columns (event type, asset path, bytes out, flagged, timestamp)
+
+### New API Endpoints (7)
+- `GET /api/modules/wmd/facilities` — All monitored WMD facilities
+- `GET /api/modules/wmd/indicators` — I&W indicators (filterable by facility)
+- `GET /api/modules/counterintel/personnel` — Personnel risk roster
+- `GET /api/modules/counterintel/access-logs` — Access logs (filter by user, flagged only)
+- `POST /api/reports/ach` — Run ACH analysis
+- `POST /api/reports/key-assumptions-check` — Run Key Assumptions Check
+- `POST /api/reports/generate-bluf` — Generate IC-standard BLUF brief
+
+### New Frontend Pages (2)
+- `/wmd` — WMD dashboard: facility table, I&W indicator panel, signal feed, threat summary cards
+- `/counterintel` — Counterintel dashboard: personnel risk table, access log viewer, insider threat alerts
+
+### Files Created (7)
+- `backend/modules/wmd/__init__.py`, `backend/modules/wmd/tracking.py`
+- `backend/modules/counterintel/__init__.py`, `backend/modules/counterintel/detection.py`
+- `backend/seed_data.py`
+- `frontend/src/app/wmd/page.tsx`, `frontend/src/app/counterintel/page.tsx`
+
+### Files Modified (8)
+- `backend/core/database.py` — 4 new ORM models
+- `backend/core/ai_engine.py` — 3 new AI methods (ACH, KAC, BLUF)
+- `backend/core/schemas.py` — 3 new Pydantic schemas
+- `backend/api/routes/modules.py` — 4 new WMD/CI route endpoints
+- `backend/api/routes/reports.py` — 3 new SAT/BLUF endpoints
+- `backend/feeds/gdelt_feed.py` — WMD keyword cross-module tagging
+- `backend/feeds/rss_feed.py` — WMD keyword cross-module tagging
+- `frontend/src/lib/api.ts` — WMD, CI, SAT API functions + interfaces
+
+### Build Stats
+- Frontend: 22 pages compiled (Next.js 16)
+- Backend: 98+ routes (91 + 7 new)
+- Intelligence modules: 14 (12 + WMD + Counterintel)
+- SAT methods: 3 (ACH, KAC, BLUF)
+- Version: 1.4.0
+
+---
+
 ## v1.3.0 (2026-02-24) — Interactive Flight Map + Live Module Dashboards
 
 ### Flight Tracking Overhaul

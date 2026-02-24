@@ -79,7 +79,7 @@ async def _push_alert_to_ws(data: dict):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    logger.info("OSIRIS v1.1.0 starting...")
+    logger.info("OSIRIS v1.4.0 starting...")
     await init_db()
     logger.info("Database initialized")
 
@@ -156,7 +156,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="OSIRIS",
     description="Unified All-Source Intelligence Platform",
-    version="1.1.0",
+    version="1.4.0",
     lifespan=lifespan,
 )
 
@@ -208,7 +208,7 @@ async def websocket_endpoint(websocket: WebSocket, channel: str):
 async def health():
     return {
         "status": "ok",
-        "version": "1.1.0",
+        "version": "1.4.0",
         "feeds": {name: s.status for name, s in feed_manager.get_all_status().items()},
         "websocket_connections": ws_manager.get_connection_count(),
     }

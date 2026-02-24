@@ -180,6 +180,30 @@ class FullIntelReportRequest(BaseModel):
 
 
 # ──────────────────────────────────────────────
+# SAT (Structured Analytic Techniques)
+# ──────────────────────────────────────────────
+
+class ACHRequest(BaseModel):
+    hypotheses: list[str]  # 2-6 competing hypotheses
+    context: str = ""
+    include_modules: list[str] = []
+    time_window_hours: int = 72
+
+
+class KeyAssumptionsCheckRequest(BaseModel):
+    assessment: str  # existing assessment text to evaluate
+    include_modules: list[str] = []
+    time_window_hours: int = 72
+
+
+class BLUFBriefRequest(BaseModel):
+    module: str = ""
+    focus: str = ""
+    include_modules: list[str] = []
+    time_window_hours: int = 24
+
+
+# ──────────────────────────────────────────────
 # Dashboard
 # ──────────────────────────────────────────────
 

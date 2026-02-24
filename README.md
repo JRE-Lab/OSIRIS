@@ -1,6 +1,6 @@
 # OSIRIS — Unified All-Source Intelligence Platform
 
-> Real-time intelligence fusion from 12+ modules, 12+ live data feeds, AI-powered analysis, 10 external tool integrations, and interactive 3D globe visualization.
+> Real-time intelligence fusion from 14 modules, 12+ live data feeds, AI-powered analysis, Structured Analytic Techniques (ACH, KAC, BLUF), 10 external tool integrations, and interactive 3D globe visualization.
 
 ## Quick Start
 
@@ -47,19 +47,19 @@ cd frontend && npm run dev
 OSIRIS/
 ├── backend/
 │   ├── core/             # Database, AI, auth, audit, webhooks, backup, config
-│   ├── modules/          # 12 intelligence domain modules
+│   ├── modules/          # 14 intelligence domain modules
 │   ├── feeds/            # 12+ real-time data ingestion pipelines
 │   ├── integrations/     # MISP, OpenCTI, Shodan, TheHive, SpiderFoot
 │   ├── api/routes/       # REST + WebSocket endpoints (50+)
 │   └── main.py           # FastAPI entry point
 ├── frontend/             # Next.js 16 React dashboard
-│   ├── app/              # 21+ pages (App Router)
+│   ├── app/              # 22+ pages (App Router)
 │   ├── components/       # Globe, Maps, FlightMap, Sidebar
 │   └── lib/              # API client, WebSocket, utils
 └── data/                 # SQLite DB + backups + audit log
 ```
 
-## Intelligence Modules (12)
+## Intelligence Modules (14)
 
 | Module | Description | Data Sources |
 |--------|-------------|-------------|
@@ -76,6 +76,8 @@ OSIRIS/
 | Geospatial | Change detection, ROI monitoring | Sentinel-2, Leaflet maps |
 | Maritime | Vessel tracking, AIS anomaly detection | AISStream.io, demo vessels |
 | Flight Tracking | Interactive map with plane icons, projected paths, altitude coloring | OpenSky Network, FAA |
+| WMD/CBRNE | Facility monitoring, I&W indicators, dual-use scanning, threat classification | GDELT, RSS (auto-tagged), seed data |
+| Counterintelligence | Insider threat detection (7 rules), personnel risk scoring, access log analysis | Seed data, manual import |
 
 ## Live Data Feeds (12+)
 
@@ -116,11 +118,19 @@ OSIRIS/
 - **Audit Logging** — JSONL append-only trail
 - **Webhook Alerts** — Slack, Discord, SMTP email
 - **Database Backup** — Automated every 6h, 10-backup rotation
-- **AI Reports** — Quick briefs + full 3,000-5,000 word intelligence assessments
+- **AI Reports** — Quick briefs, BLUF briefs, ACH, KAC, full 3,000-5,000 word intelligence assessments
 - **RTL-SDR Streaming** — WebSocket spectrum data with demo mode
 - **Multi-Language NLP** — Translation + sentiment analysis via Claude
 
-## API Endpoints (50+)
+## Structured Analytic Techniques (SAT)
+
+| Technique | Endpoint | Description |
+|-----------|----------|-------------|
+| ACH | `POST /api/reports/ach` | Analysis of Competing Hypotheses — consistency matrix across hypotheses with evidence weighting |
+| KAC | `POST /api/reports/key-assumptions-check` | Key Assumptions Check — identifies linchpin assumptions, evaluates vulnerability |
+| BLUF | `POST /api/reports/generate-bluf` | IC-standard Bottom Line Up Front brief with confidence levels and indicators |
+
+## API Endpoints (55+)
 
 ### Core
 - `GET /api/dashboard` — Aggregated stats + threat level
@@ -130,9 +140,20 @@ OSIRIS/
 - `GET /api/feeds/status` — All feed health
 - `GET /api/health` — System health
 
-### Reports
+### Reports & SAT
 - `POST /api/reports/generate` — AI-generated threat brief
 - `POST /api/reports/generate-full` — Full multi-audience intelligence report
+- `POST /api/reports/generate-bluf` — IC-standard BLUF brief
+- `POST /api/reports/ach` — Analysis of Competing Hypotheses
+- `POST /api/reports/key-assumptions-check` — Key Assumptions Check
+
+### WMD / CBRNE
+- `GET /api/modules/wmd/facilities` — Monitored WMD facilities
+- `GET /api/modules/wmd/indicators` — I&W indicators (filter by facility)
+
+### Counterintelligence
+- `GET /api/modules/counterintel/personnel` — Personnel risk roster
+- `GET /api/modules/counterintel/access-logs` — Access logs (filter by user, flagged)
 
 ### Auth & Admin
 - `POST /api/auth/login` — JWT login

@@ -19,6 +19,8 @@ const NAV_ITEMS = [
   { href: "/geospatial", label: "Geospatial", icon: "map" },
   { href: "/maritime", label: "Maritime", icon: "anchor" },
   { href: "/flights", label: "Flights", icon: "plane" },
+  { href: "/wmd", label: "WMD/CBRNE", icon: "zap" },
+  { href: "/counterintel", label: "Counterintel", icon: "eye" },
   { type: "divider" as const },
   { href: "/entities", label: "Entities", icon: "database" },
   { href: "/reports", label: "Reports", icon: "file-text" },
@@ -48,6 +50,8 @@ function NavIcon({ name }: { name: string }) {
     "file-text": "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
     rss: "M4 11a9 9 0 019 9M4 4a16 16 0 0116 16M5 19a1 1 0 100-2 1 1 0 000 2z",
     puzzle: "M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71",
+    zap: "M13 2L3 14h9l-1 10 10-12h-9l1-10z",
+    eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 100 6 3 3 0 000-6z",
     settings: "M12 15a3 3 0 100-6 3 3 0 000 6z",
   };
 
@@ -68,7 +72,7 @@ export function Sidebar() {
       <div className="p-4 border-b border-gray-800">
         <h1 className="text-xl font-bold tracking-wider">
           <span className="text-amber-400">OSIRIS</span>
-          <span className="text-xs ml-2 text-gray-500">v1.2.0</span>
+          <span className="text-xs ml-2 text-gray-500">v1.4.0</span>
         </h1>
         <p className="text-[10px] text-gray-500 mt-0.5 uppercase tracking-widest">
           All-Source Intelligence

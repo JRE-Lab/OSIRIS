@@ -257,3 +257,97 @@ export interface MetabaseGuide {
   suggested_dashboards: { name: string; tables?: string[]; charts?: string[]; description?: string }[];
   key_tables: string[];
 }
+
+// WMD / CBRNE
+export const getWmdFacilities = () => fetchAPI<WmdFacility[]>("/api/modules/wmd/facilities");
+export const getWmdIndicators = (facilityId?: number) => {
+  const qs = facilityId ? `?facility_id=${facilityId}` : "";
+  return fetchAPI<WmdIndicator[]>(`/api/modules/wmd/indicators${qs}`);
+};
+
+export interface WmdFacility {
+  id: number;
+  name: string;
+  facility_type: string;
+  country: string;
+  lat: number | null;
+  lon: number | null;
+  status: string;
+  risk_score: number;
+  threat_level: string;
+  last_activity: string | null;
+  monitoring_priority: number;
+  notes: string;
+}
+
+export interface WmdIndicator {
+  id: number;
+  facility_id: number | null;
+  indicator_type: string;
+  facility_type: string;
+  description: string;
+  confidence: number;
+  severity: number;
+  country: string;
+  status: string;
+  detected_at: string;
+}
+
+// Counterintelligence
+export const getCounterIntelPersonnel = () =>
+  fetchAPI<CounterIntelPerson[]>("/api/modules/counterintel/personnel");
+export const getCounterIntelLogs = (params?: Record<string, string>) => {
+  const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+  return fetchAPI<CounterIntelLog[]>(`/api/modules/counterintel/access-logs${qs}`);
+};
+
+export interface CounterIntelPerson {
+  id: number;
+  user_id: string;
+  name: string;
+  department: string;
+  clearance: string;
+  risk_score: number;
+  alert_count: number;
+  last_activity: string | null;
+}
+
+export interface CounterIntelLog {
+  id: number;
+  user_id: string;
+  event_type: string;
+  status: string;
+  asset_id: string;
+  asset_path: string;
+  bytes_out: number;
+  flagged: boolean;
+  timestamp: string;
+}
+
+// SAT (Structured Analytic Techniques)
+export const runACH = (body: ACHRequest) =>
+  fetchAPI<Report>("/api/reports/ach", { method: "POST", body: JSON.stringify(body) });
+export const runKeyAssumptionsCheck = (body: KeyAssumptionsCheckRequest) =>
+  fetchAPI<Report>("/api/reports/key-assumptions-check", { method: "POST", body: JSON.stringify(body) });
+export const generateBLUFBrief = (body: BLUFBriefRequest) =>
+  fetchAPI<Report>("/api/reports/generate-bluf", { method: "POST", body: JSON.stringify(body) });
+
+export interface ACHRequest {
+  hypotheses: string[];
+  context?: string;
+  include_modules?: string[];
+  time_window_hours?: number;
+}
+
+export interface KeyAssumptionsCheckRequest {
+  assessment: string;
+  include_modules?: string[];
+  time_window_hours?: number;
+}
+
+export interface BLUFBriefRequest {
+  module?: string;
+  focus?: string;
+  include_modules?: string[];
+  time_window_hours?: number;
+}

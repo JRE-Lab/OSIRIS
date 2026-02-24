@@ -12,6 +12,15 @@ logger = logging.getLogger(__name__)
 
 GDELT_DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc"
 
+# WMD/CBRNE dual-use and proliferation keywords for cross-module tagging
+_WMD_KEYWORDS = [
+    "nuclear", "centrifuge", "uranium", "plutonium", "enrichment",
+    "chemical weapon", "nerve agent", "biological weapon", "bioweapon",
+    "missile test", "ballistic missile", "icbm", "warhead",
+    "proliferation", "iaea", "wmd", "cbrne", "nonproliferation",
+    "yellowcake", "heavy water", "radiological", "dirty bomb",
+]
+
 
 class GDELTFeed(BaseFeed):
     """GDELT 2.0 Document API feed for global event monitoring."""
@@ -74,6 +83,10 @@ class GDELTFeed(BaseFeed):
             else:
                 severity = 1
 
+            # Detect WMD/CBRNE content for cross-module tagging
+            title_lower = title.lower()
+            is_wmd = any(kw in title_lower for kw in _WMD_KEYWORDS)
+
             signals.append({
                 "module": "crisis",
                 "category": "gdelt_event",
@@ -90,4 +103,24 @@ class GDELTFeed(BaseFeed):
                 },
                 "entity_ids": [],
             })
+
+            # Duplicate signal to WMD module if proliferation-related
+            if is_wmd:
+                signals.append({
+                    "module": "wmd",
+                    "category": "proliferation_intel",
+                    "severity": max(severity, 3),  # WMD content is at least severity 3
+                    "location": art.get("sourcecountry", ""),
+                    "timestamp": datetime.now(timezone.utc),
+                    "summary": title,
+                    "raw_data": {
+                        "url": art.get("url", ""),
+                        "domain": art.get("domain", ""),
+                        "language": art.get("language", ""),
+                        "tone": tone,
+                        "source_country": art.get("sourcecountry", ""),
+                        "wmd_keywords": [kw for kw in _WMD_KEYWORDS if kw in title_lower],
+                    },
+                    "entity_ids": [],
+                })
         return signals

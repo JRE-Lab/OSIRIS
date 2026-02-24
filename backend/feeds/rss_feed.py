@@ -12,6 +12,15 @@ from backend.feeds.base import BaseFeed
 
 logger = logging.getLogger(__name__)
 
+# WMD/CBRNE keywords for cross-module tagging
+_WMD_KEYWORDS = [
+    "nuclear", "centrifuge", "uranium", "plutonium", "enrichment",
+    "chemical weapon", "nerve agent", "biological weapon", "bioweapon",
+    "missile test", "ballistic missile", "icbm", "warhead",
+    "proliferation", "iaea", "wmd", "cbrne", "nonproliferation",
+    "yellowcake", "heavy water", "radiological", "dirty bomb",
+]
+
 
 class RSSFeed(BaseFeed):
     """Aggregates multiple RSS feeds for crisis monitoring and disinformation tracking."""
@@ -70,6 +79,9 @@ class RSSFeed(BaseFeed):
             elif any(w in text for w in ["warning", "concern", "risk", "instability"]):
                 severity = 2
 
+            # Detect WMD/CBRNE content for cross-module tagging
+            is_wmd = any(kw in text for kw in _WMD_KEYWORDS)
+
             signals.append({
                 "module": "crisis",
                 "category": "news",
@@ -80,4 +92,17 @@ class RSSFeed(BaseFeed):
                 "raw_data": entry,
                 "entity_ids": [],
             })
+
+            # Duplicate signal to WMD module if proliferation-related
+            if is_wmd:
+                signals.append({
+                    "module": "wmd",
+                    "category": "proliferation_intel",
+                    "severity": max(severity, 3),
+                    "location": "",
+                    "timestamp": datetime.now(timezone.utc),
+                    "summary": entry.get("title", ""),
+                    "raw_data": {**entry, "wmd_keywords": [kw for kw in _WMD_KEYWORDS if kw in text]},
+                    "entity_ids": [],
+                })
         return signals

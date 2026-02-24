@@ -243,6 +243,70 @@ class SocialNetworkNode(Base):
     created_at = Column(DateTime, default=_utcnow)
 
 
+class WmdFacility(Base):
+    __tablename__ = "wmd_facilities"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(300), nullable=False)
+    facility_type = Column(String(50), nullable=False)  # nuclear|chemical|biological|missile|dual_use
+    country = Column(String(100), nullable=False)
+    lat = Column(Float, nullable=True)
+    lon = Column(Float, nullable=True)
+    status = Column(String(50), default="suspected")  # suspected|confirmed|active|dismantled
+    risk_score = Column(Float, default=0.0)
+    threat_level = Column(String(20), default="routine")  # routine|elevated|high|imminent
+    last_activity = Column(DateTime, nullable=True)
+    monitoring_priority = Column(Integer, default=2)  # 1=highest, 5=lowest
+    notes = Column(Text, default="")
+    entity_id = Column(Integer, ForeignKey("entities.id"), nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+
+
+class WmdIndicator(Base):
+    __tablename__ = "wmd_indicators"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    facility_id = Column(Integer, ForeignKey("wmd_facilities.id"), nullable=True)
+    indicator_type = Column(String(50), nullable=False)  # procurement|construction|testing|transport|personnel|emissions|financial
+    facility_type = Column(String(50), default="dual_use")
+    description = Column(Text, nullable=False)
+    confidence = Column(Float, default=0.5)
+    severity = Column(Integer, default=3)
+    country = Column(String(100), default="")
+    status = Column(String(20), default="new")  # new|confirmed|dismissed
+    detected_at = Column(DateTime, default=_utcnow)
+    created_at = Column(DateTime, default=_utcnow)
+
+
+class CounterIntelPersonnel(Base):
+    __tablename__ = "counterintel_personnel"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(50), unique=True, nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    department = Column(String(100), default="")
+    clearance = Column(String(50), default="Unclassified")  # Unclassified|Confidential|Secret|Top Secret
+    risk_score = Column(Float, default=0.0)
+    alert_count = Column(Integer, default=0)
+    last_activity = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+
+
+class CounterIntelAccessLog(Base):
+    __tablename__ = "counterintel_access_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(50), nullable=False, index=True)
+    event_type = Column(String(50), nullable=False)  # login|file_access|usb_insert|data_transfer
+    status = Column(String(20), default="success")  # success|failed
+    asset_id = Column(String(100), default="")
+    asset_path = Column(String(500), default="")
+    bytes_out = Column(Integer, default=0)
+    flagged = Column(Boolean, default=False)
+    timestamp = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=_utcnow)
+
+
 class GeospatialROI(Base):
     __tablename__ = "geospatial_rois"
 

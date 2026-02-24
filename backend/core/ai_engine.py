@@ -309,6 +309,188 @@ Produce a COMPREHENSIVE intelligence report (aim for 3000-5000 words) using the 
             logger.exception("Full intelligence report generation failed")
             return "**Error generating intelligence report.** Check API key and budget."
 
+    async def run_ach(
+        self, hypotheses: list[str], evidence: list[dict], context: str = ""
+    ) -> str:
+        """Run Analysis of Competing Hypotheses (ACH) — a core SAT method."""
+        if not _check_budget():
+            return "**AI budget exceeded.** Manual ACH required."
+
+        evidence_text = json.dumps(evidence[:30], indent=2, default=str)
+        hypotheses_text = "\n".join(f"  H{i+1}: {h}" for i, h in enumerate(hypotheses))
+
+        prompt = f"""You are a senior intelligence analyst performing an Analysis of Competing Hypotheses (ACH).
+
+Context: {context or 'General intelligence assessment'}
+
+HYPOTHESES:
+{hypotheses_text}
+
+EVIDENCE:
+{evidence_text}
+
+Perform a rigorous ACH analysis:
+
+## ACH Consistency Matrix
+Create a matrix showing each evidence item's consistency with each hypothesis.
+Use: ++ (strongly supports), + (consistent), -- (strongly contradicts), - (inconsistent), N/A (not applicable)
+
+| Evidence | {' | '.join(f'H{i+1}' for i in range(len(hypotheses)))} |
+|----------|{'|'.join(['---'] * len(hypotheses))}|
+[Fill in the matrix]
+
+## Hypothesis Ranking
+Rank hypotheses from most to least likely. The hypothesis with the fewest inconsistencies is preferred (focus on disconfirming evidence).
+
+For each hypothesis:
+- Inconsistency count
+- Key supporting evidence
+- Key contradicting evidence
+- Confidence level (HIGH/MODERATE/LOW)
+
+## Key Assumptions
+List the critical assumptions underlying the top-ranked hypothesis.
+
+## Information Gaps
+What additional evidence would help discriminate between hypotheses?
+
+## Assessment
+State the most likely hypothesis with confidence level and reasoning."""
+
+        try:
+            client = self._get_client()
+            response = client.messages.create(
+                model=settings.ai_model,
+                max_tokens=4000,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
+            _record_cost(cost)
+            return response.content[0].text
+        except Exception:
+            logger.exception("ACH analysis failed")
+            return "**Error running ACH analysis.** Check API key and budget."
+
+    async def check_key_assumptions(
+        self, assessment: str, signals: list[dict]
+    ) -> str:
+        """Run a Key Assumptions Check (KAC) — validates analytical assumptions."""
+        if not _check_budget():
+            return "**AI budget exceeded.** Manual assumptions check required."
+
+        signals_text = json.dumps(signals[:30], indent=2, default=str)
+
+        prompt = f"""You are a senior intelligence analyst performing a Key Assumptions Check (KAC).
+
+ASSESSMENT TO EVALUATE:
+{assessment[:3000]}
+
+SUPPORTING INTELLIGENCE:
+{signals_text}
+
+Perform a rigorous Key Assumptions Check:
+
+## Identified Assumptions
+List every assumption (explicit and implicit) in the assessment. For each:
+- The assumption statement
+- Whether it is explicitly stated or implicit
+- How critical it is to the conclusion (Critical / Important / Minor)
+
+## Assumption Validity Assessment
+For each critical assumption:
+- **Evidence supporting the assumption**
+- **Evidence contradicting the assumption**
+- **Validity rating**: Well-supported / Uncertain / Questionable / Unsupported
+- **What would change if this assumption is wrong?**
+
+## Linchpin Assumptions
+Identify 1-3 "linchpin" assumptions that, if wrong, would fundamentally change the assessment.
+
+## Revised Confidence
+Based on the assumptions check, should the original assessment's confidence level be:
+- Maintained (assumptions are well-supported)
+- Lowered (key assumptions are uncertain)
+- Significantly lowered (linchpin assumptions are questionable)
+
+## Recommended Actions
+What collection or analysis would help validate the most critical assumptions?"""
+
+        try:
+            client = self._get_client()
+            response = client.messages.create(
+                model=settings.ai_model,
+                max_tokens=4000,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
+            _record_cost(cost)
+            return response.content[0].text
+        except Exception:
+            logger.exception("Key assumptions check failed")
+            return "**Error running assumptions check.** Check API key and budget."
+
+    async def generate_bluf_brief(
+        self, signals: list[dict], module: str = "", focus: str = ""
+    ) -> str:
+        """Generate a proper BLUF intelligence brief using IC-standard format."""
+        if not _check_budget():
+            return "**AI budget exceeded.** Manual analysis required."
+
+        signals_text = json.dumps(signals[:50], indent=2, default=str)
+
+        prompt = f"""You are a senior all-source intelligence analyst. Produce a BLUF-format intelligence brief following IC standards.
+
+Module: {module or 'cross-module'}
+Focus: {focus or 'general threat landscape'}
+
+Intelligence signals:
+{signals_text}
+
+Use this EXACT format:
+
+## BOTTOM LINE UP FRONT
+[1-2 sentences stating the key judgment. Be direct and specific.]
+
+**Confidence Level:** [HIGH / MODERATE / LOW]
+**Confidence Basis:** [1 sentence explaining why]
+
+---
+
+## EVIDENCE
+[Bullet points of the most significant evidence from signals]
+
+## ASSESSMENT
+[2-3 paragraphs of analysis with analytic tradecraft notes]
+
+## ALTERNATIVE ANALYSIS
+[1 paragraph: Most credible alternative explanation and why it was assessed as less likely]
+
+## IMPLICATIONS
+[Bullet points: Consequences if this assessment is correct]
+
+## INDICATORS TO WATCH
+[Bullet points: Observable indicators that would confirm or change this assessment]
+
+## INFORMATION GAPS
+[Bullet points: What we don't know that we need to know]
+
+---
+**SOURCES:** [Count of signals analyzed, time window, modules contributing]"""
+
+        try:
+            client = self._get_client()
+            response = client.messages.create(
+                model=settings.ai_model,
+                max_tokens=4000,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
+            _record_cost(cost)
+            return response.content[0].text
+        except Exception:
+            logger.exception("BLUF brief generation failed")
+            return "**Error generating BLUF brief.** Check API key and budget."
+
     def get_daily_spend(self) -> float:
         return _daily_spend.get(_today_key(), 0.0)
 
