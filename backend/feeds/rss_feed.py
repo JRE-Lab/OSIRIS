@@ -39,6 +39,7 @@ class RSSFeed(BaseFeed):
             return []
 
         all_entries = []
+        failed = 0
         async with httpx.AsyncClient(timeout=30) as client:
             for feed_url in feeds:
                 try:
@@ -58,7 +59,10 @@ class RSSFeed(BaseFeed):
                                 "source": feed_url,
                             })
                 except Exception:
+                    failed += 1
                     logger.warning("Failed to fetch RSS feed: %s", feed_url)
+        if failed == len(feeds):
+            raise RuntimeError("No news feed could be reached")
 
         # Cap seen IDs
         if len(self._seen_ids) > self._max_seen:

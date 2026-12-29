@@ -22,6 +22,11 @@ def _check_budget() -> bool:
     return spent < settings.ai_daily_budget_usd
 
 
+def _text(response) -> str:
+    """Join the text parts of a reply, skipping any other kind of block."""
+    return "".join(block.text for block in response.content if block.type == "text")
+
+
 def _record_cost(cost: float):
     key = _today_key()
     _daily_spend[key] = _daily_spend.get(key, 0.0) + cost
@@ -68,7 +73,7 @@ Return ONLY valid JSON array, no other text."""
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
 
-            content = response.content[0].text.strip()
+            content = _text(response).strip()
             if content.startswith("```"):
                 content = content.split("\n", 1)[1].rsplit("```", 1)[0]
             return json.loads(content)
@@ -117,7 +122,7 @@ Format:
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("Threat brief generation failed")
             return "**Error generating AI brief.** Check API key and budget."
@@ -150,7 +155,7 @@ Provide:
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("Anomaly analysis failed")
             return "Error analyzing anomaly."
@@ -304,7 +309,7 @@ Produce a COMPREHENSIVE intelligence report (aim for 3000-5000 words) using the 
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("Full intelligence report generation failed")
             return "**Error generating intelligence report.** Check API key and budget."
@@ -366,7 +371,7 @@ State the most likely hypothesis with confidence level and reasoning."""
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("ACH analysis failed")
             return "**Error running ACH analysis.** Check API key and budget."
@@ -424,7 +429,7 @@ What collection or analysis would help validate the most critical assumptions?""
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("Key assumptions check failed")
             return "**Error running assumptions check.** Check API key and budget."
@@ -486,7 +491,7 @@ Use this EXACT format:
             )
             cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
             _record_cost(cost)
-            return response.content[0].text
+            return _text(response)
         except Exception:
             logger.exception("BLUF brief generation failed")
             return "**Error generating BLUF brief.** Check API key and budget."

@@ -10,19 +10,23 @@ class Settings(BaseSettings):
     # PostgreSQL (optional — default is SQLite)
     # Set DATABASE_URL=postgresql+asyncpg://user:pass@localhost/osiris for PostgreSQL
     database_url: str = "sqlite+aiosqlite:///./data/osiris.db"
-    secret_key: str = "change-me"
-    debug: bool = True
+    secret_key: str = ""
+    debug: bool = False
+    sql_echo: bool = False
     log_level: str = "info"
 
     # Claude AI
     anthropic_api_key: str = ""
     ai_daily_budget_usd: float = 5.0
-    ai_model: str = "claude-sonnet-4-20250514"
+    ai_model: str = "claude-sonnet-5-6"
 
     # News & OSINT
     newsapi_key: str = ""
     gdelt_enabled: bool = True
-    rss_feeds: str = ""
+    rss_feeds: str = (
+        "https://feeds.bbci.co.uk/news/world/rss.xml,"
+        "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    )
 
     # Social Media
     twitter_bearer_token: str = ""
@@ -86,8 +90,8 @@ class Settings(BaseSettings):
 
     # GeoServer (Geospatial Tile Server)
     geoserver_url: str = ""
-    geoserver_username: str = "admin"
-    geoserver_password: str = "geoserver"
+    geoserver_username: str = ""
+    geoserver_password: str = ""
     geoserver_workspace: str = "osiris"
 
     # Metabase (Analytics Dashboard)
@@ -103,18 +107,19 @@ class Settings(BaseSettings):
     webhook_email_from: str = ""
 
     # Authentication
-    auth_enabled: bool = False  # Set to True to require JWT auth
-    jwt_secret: str = ""  # Falls back to secret_key if empty
+    # When true, every data route needs a token. Requires SECRET_KEY and ADMIN_PASSWORD.
+    auth_enabled: bool = False
+    admin_password: str = ""
 
     # Backup
     backup_enabled: bool = True
     backup_interval_hours: int = 6
 
     # Server
-    backend_host: str = "0.0.0.0"
+    backend_host: str = "127.0.0.1"
     backend_port: int = 8000
-    frontend_url: str = "http://localhost:3000"
-    cors_origins: str = "http://localhost:3000"
+    frontend_url: str = "http://localhost:3004"
+    cors_origins: str = "http://localhost:3004"
 
     @property
     def rss_feed_list(self) -> list[str]:

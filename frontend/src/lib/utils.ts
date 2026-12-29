@@ -7,7 +7,9 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatTimeAgo(dateStr: string): string {
   const now = Date.now();
-  const date = new Date(dateStr).getTime();
+  // The API sends UTC times without a zone marker
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(dateStr);
+  const date = new Date(hasZone ? dateStr : dateStr.replace(" ", "T") + "Z").getTime();
   const diff = now - date;
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
@@ -32,6 +34,8 @@ export const MODULE_COLORS: Record<string, string> = {
   disinfo: "#ec4899",
   geospatial: "#64748b",
   maritime: "#0ea5e9",
+  wmd: "#a3e635",
+  counterintel: "#f43f5e",
   flights: "#38bdf8",
 };
 
@@ -48,6 +52,8 @@ export const MODULE_LABELS: Record<string, string> = {
   disinfo: "Disinformation",
   geospatial: "Geospatial",
   maritime: "Maritime",
+  wmd: "WMD/CBRNE",
+  counterintel: "Counterintelligence",
   flights: "Flight Tracking",
 };
 

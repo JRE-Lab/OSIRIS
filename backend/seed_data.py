@@ -1,4 +1,6 @@
-"""Seed sample data for WMD/CBRNE and Counterintelligence modules.
+"""Seed made-up sample data for the WMD/CBRNE and Counterintelligence pages.
+
+Sites, countries, people, scores and events are fictional.
 
 Run: python -m backend.seed_data
 """
@@ -10,7 +12,10 @@ import json
 import random
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import select
+
 from backend.core.database import (
+    Alert,
     CounterIntelAccessLog,
     CounterIntelPersonnel,
     Signal,
@@ -18,6 +23,12 @@ from backend.core.database import (
     WmdIndicator,
     async_session,
     init_db,
+)
+from backend.modules.counterintel.detection import (
+    CLEARANCE_RANK,
+    ClearanceLevel,
+    compute_user_risk_score,
+    detect_anomalies,
 )
 
 
@@ -32,63 +43,73 @@ def _past(hours: int):
 # ── WMD Facilities ─────────────────────────────
 
 WMD_FACILITIES = [
-    {"name": "Natanz Fuel Enrichment Plant", "facility_type": "nuclear", "country": "Iran", "lat": 33.72, "lon": 51.73, "status": "active", "risk_score": 82.0, "threat_level": "high", "monitoring_priority": 1, "notes": "Underground enrichment halls, advanced IR-6 centrifuges"},
-    {"name": "Yongbyon Nuclear Complex", "facility_type": "nuclear", "country": "North Korea", "lat": 39.80, "lon": 125.75, "status": "active", "risk_score": 91.0, "threat_level": "imminent", "monitoring_priority": 1, "notes": "5MWe reactor, reprocessing facility, uranium enrichment"},
-    {"name": "Parchin Military Complex", "facility_type": "nuclear", "country": "Iran", "lat": 35.52, "lon": 51.77, "status": "suspected", "risk_score": 65.0, "threat_level": "elevated", "monitoring_priority": 2, "notes": "Suspected explosive testing for nuclear weapons design"},
-    {"name": "Al-Muthanna State Establishment", "facility_type": "chemical", "country": "Iraq", "lat": 32.38, "lon": 44.36, "status": "dismantled", "risk_score": 15.0, "threat_level": "routine", "monitoring_priority": 4, "notes": "Former CW production site, OPCW verified destruction"},
-    {"name": "Sanumdong Missile R&D", "facility_type": "missile", "country": "North Korea", "lat": 39.04, "lon": 125.74, "status": "active", "risk_score": 88.0, "threat_level": "high", "monitoring_priority": 1, "notes": "ICBM assembly and testing facility"},
-    {"name": "Khushab Nuclear Complex", "facility_type": "nuclear", "country": "Pakistan", "lat": 32.02, "lon": 72.18, "status": "active", "risk_score": 58.0, "threat_level": "elevated", "monitoring_priority": 2, "notes": "4 plutonium production reactors"},
-    {"name": "Wuhan Institute of Virology", "facility_type": "biological", "country": "China", "lat": 30.37, "lon": 114.35, "status": "active", "risk_score": 42.0, "threat_level": "elevated", "monitoring_priority": 3, "notes": "BSL-4 lab, coronavirus research programs"},
-    {"name": "Shahid Hemmat Industrial Group", "facility_type": "missile", "country": "Iran", "lat": 35.69, "lon": 51.42, "status": "active", "risk_score": 72.0, "threat_level": "high", "monitoring_priority": 2, "notes": "Liquid-fueled ballistic missile development"},
+    {"name": "Sample Site A", "facility_type": "nuclear", "country": "Country A", "lat": -20.0, "lon": -20.0, "status": "active", "risk_score": 82.0, "threat_level": "high", "monitoring_priority": 1, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site B", "facility_type": "nuclear", "country": "Country B", "lat": -23.0, "lon": -22.0, "status": "active", "risk_score": 91.0, "threat_level": "imminent", "monitoring_priority": 1, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site C", "facility_type": "nuclear", "country": "Country A", "lat": -26.0, "lon": -24.0, "status": "suspected", "risk_score": 65.0, "threat_level": "elevated", "monitoring_priority": 2, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site D", "facility_type": "chemical", "country": "Country F", "lat": -29.0, "lon": -26.0, "status": "dismantled", "risk_score": 15.0, "threat_level": "routine", "monitoring_priority": 4, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site E", "facility_type": "missile", "country": "Country B", "lat": -32.0, "lon": -28.0, "status": "active", "risk_score": 88.0, "threat_level": "high", "monitoring_priority": 1, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site F", "facility_type": "nuclear", "country": "Country C", "lat": -35.0, "lon": -30.0, "status": "active", "risk_score": 58.0, "threat_level": "elevated", "monitoring_priority": 2, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site G", "facility_type": "biological", "country": "Country E", "lat": -38.0, "lon": -32.0, "status": "active", "risk_score": 42.0, "threat_level": "elevated", "monitoring_priority": 3, "notes": "Fictional site for demonstration"},
+    {"name": "Sample Site H", "facility_type": "missile", "country": "Country A", "lat": -41.0, "lon": -34.0, "status": "active", "risk_score": 72.0, "threat_level": "high", "monitoring_priority": 2, "notes": "Fictional site for demonstration"},
 ]
 
 WMD_INDICATORS = [
-    {"facility_type": "nuclear", "indicator_type": "procurement", "description": "Bulk purchase of maraging steel (350-grade) by front company linked to enrichment program", "confidence": 0.75, "severity": 4, "country": "Iran", "status": "new"},
-    {"facility_type": "nuclear", "indicator_type": "construction", "description": "Satellite imagery shows new tunnel entrance at enrichment facility, concrete trucks observed", "confidence": 0.85, "severity": 4, "country": "North Korea", "status": "confirmed"},
-    {"facility_type": "nuclear", "indicator_type": "emissions", "description": "Krypton-85 detected at levels consistent with spent fuel reprocessing activity", "confidence": 0.90, "severity": 5, "country": "North Korea", "status": "confirmed"},
-    {"facility_type": "missile", "indicator_type": "testing", "description": "Seismic signatures consistent with solid rocket motor static test, Richter 2.1", "confidence": 0.80, "severity": 4, "country": "North Korea", "status": "new"},
-    {"facility_type": "nuclear", "indicator_type": "personnel", "description": "Senior nuclear physicist from established weapons program relocated to new facility", "confidence": 0.60, "severity": 3, "country": "Iran", "status": "new"},
-    {"facility_type": "chemical", "indicator_type": "procurement", "description": "Large order of phosphorus trichloride from European chemical supplier, end-use unclear", "confidence": 0.55, "severity": 3, "country": "Syria", "status": "new"},
-    {"facility_type": "missile", "indicator_type": "transport", "description": "TEL (Transporter Erector Launcher) convoy spotted moving toward known launch site", "confidence": 0.70, "severity": 5, "country": "North Korea", "status": "confirmed"},
-    {"facility_type": "biological", "indicator_type": "construction", "description": "Expansion of BSL-3 containment wing with dual-use fermentation equipment", "confidence": 0.50, "severity": 3, "country": "China", "status": "new"},
-    {"facility_type": "nuclear", "indicator_type": "financial", "description": "Shell company network moving $12M through UAE banks, linked to centrifuge components", "confidence": 0.65, "severity": 4, "country": "Iran", "status": "new"},
-    {"facility_type": "dual_use", "indicator_type": "procurement", "description": "Carbon fiber composite shipment diverted from industrial to military end-user", "confidence": 0.70, "severity": 3, "country": "Pakistan", "status": "new"},
+    {"facility_type": "nuclear", "indicator_type": "procurement", "description": "[SAMPLE] Bulk purchase of maraging steel (350-grade) by front company linked to enrichment program", "confidence": 0.75, "severity": 4, "country": "Country A", "status": "new"},
+    {"facility_type": "nuclear", "indicator_type": "construction", "description": "[SAMPLE] Satellite imagery shows new tunnel entrance at enrichment facility, concrete trucks observed", "confidence": 0.85, "severity": 4, "country": "Country B", "status": "confirmed"},
+    {"facility_type": "nuclear", "indicator_type": "emissions", "description": "[SAMPLE] Krypton-85 detected at levels consistent with spent fuel reprocessing activity", "confidence": 0.90, "severity": 5, "country": "Country B", "status": "confirmed"},
+    {"facility_type": "missile", "indicator_type": "testing", "description": "[SAMPLE] Seismic signatures consistent with solid rocket motor static test, Richter 2.1", "confidence": 0.80, "severity": 4, "country": "Country B", "status": "new"},
+    {"facility_type": "nuclear", "indicator_type": "personnel", "description": "[SAMPLE] Senior nuclear physicist from established weapons program relocated to new facility", "confidence": 0.60, "severity": 3, "country": "Country A", "status": "new"},
+    {"facility_type": "chemical", "indicator_type": "procurement", "description": "[SAMPLE] Large order of phosphorus trichloride from chemical supplier, end-use unclear", "confidence": 0.55, "severity": 3, "country": "Country D", "status": "new"},
+    {"facility_type": "missile", "indicator_type": "transport", "description": "[SAMPLE] TEL (Transporter Erector Launcher) convoy spotted moving toward known launch site", "confidence": 0.70, "severity": 5, "country": "Country B", "status": "confirmed"},
+    {"facility_type": "biological", "indicator_type": "construction", "description": "[SAMPLE] Expansion of BSL-3 containment wing with dual-use fermentation equipment", "confidence": 0.50, "severity": 3, "country": "Country E", "status": "new"},
+    {"facility_type": "nuclear", "indicator_type": "financial", "description": "[SAMPLE] Shell company network moving $12M through several banks, linked to centrifuge components", "confidence": 0.65, "severity": 4, "country": "Country A", "status": "new"},
+    {"facility_type": "dual_use", "indicator_type": "procurement", "description": "[SAMPLE] Carbon fiber composite shipment diverted from industrial to military end-user", "confidence": 0.70, "severity": 3, "country": "Country C", "status": "new"},
 ]
 
 WMD_SIGNALS = [
-    {"category": "proliferation_intel", "severity": 4, "location": "Iran", "summary": "IAEA reports Iran enriching uranium to 60%, exceeding JCPOA limits by significant margin"},
-    {"category": "proliferation_intel", "severity": 5, "location": "North Korea", "summary": "North Korea conducts new ballistic missile test over Sea of Japan, range exceeds 5,000km"},
-    {"category": "dual_use_trade", "severity": 3, "location": "Pakistan", "summary": "Customs intercept of ring magnets and flow-forming machines at Dubai port, Pakistan-bound"},
-    {"category": "proliferation_intel", "severity": 3, "location": "Syria", "summary": "OPCW team denied access to suspected chemical storage facility in northern Syria"},
-    {"category": "proliferation_intel", "severity": 4, "location": "North Korea", "summary": "Satellite imagery shows steam venting from Yongbyon reactor, consistent with restart"},
-    {"category": "dual_use_trade", "severity": 3, "location": "Iran", "summary": "European export control alert: vacuum pump order matches centrifuge cascade specifications"},
-    {"category": "proliferation_intel", "severity": 2, "location": "China", "summary": "Published research paper describes gain-of-function experiments on novel pathogen strains"},
+    {"category": "proliferation_intel", "severity": 4, "location": "Country A", "summary": "[SAMPLE] Inspectors report enrichment above the agreed limit"},
+    {"category": "proliferation_intel", "severity": 5, "location": "Country B", "summary": "[SAMPLE] Long-range missile test reported at sea"},
+    {"category": "dual_use_trade", "severity": 3, "location": "Country C", "summary": "[SAMPLE] Customs stop a shipment of dual-use machine parts"},
+    {"category": "proliferation_intel", "severity": 3, "location": "Country D", "summary": "[SAMPLE] Inspectors refused access to a storage site"},
+    {"category": "proliferation_intel", "severity": 4, "location": "Country B", "summary": "[SAMPLE] Imagery shows steam venting from a reactor"},
+    {"category": "dual_use_trade", "severity": 3, "location": "Country A", "summary": "[SAMPLE] Export alert: pump order matches a dual-use specification"},
+    {"category": "proliferation_intel", "severity": 2, "location": "Country E", "summary": "[SAMPLE] Published paper describes restricted biological research"},
 ]
 
 # ── Counterintel Personnel & Logs ─────────────
 
 CI_PERSONNEL = [
-    {"user_id": "u001", "name": "James Morrison", "department": "Operations", "clearance": "Top Secret", "risk_score": 12.0, "alert_count": 0},
-    {"user_id": "u002", "name": "Sarah Chen", "department": "Intelligence Analysis", "clearance": "Top Secret", "risk_score": 8.0, "alert_count": 0},
-    {"user_id": "u003", "name": "Michael Rodriguez", "department": "IT Security", "clearance": "Secret", "risk_score": 25.0, "alert_count": 1},
-    {"user_id": "u004", "name": "Elena Volkov", "department": "Research", "clearance": "Secret", "risk_score": 78.0, "alert_count": 6},
-    {"user_id": "u005", "name": "David Kim", "department": "Communications", "clearance": "Confidential", "risk_score": 15.0, "alert_count": 0},
-    {"user_id": "u006", "name": "Rachel Thompson", "department": "Human Resources", "clearance": "Confidential", "risk_score": 5.0, "alert_count": 0},
-    {"user_id": "u007", "name": "Dmitri Petrov", "department": "Operations", "clearance": "Top Secret", "risk_score": 85.0, "alert_count": 9},
-    {"user_id": "u008", "name": "Lisa Patel", "department": "Finance", "clearance": "Secret", "risk_score": 32.0, "alert_count": 2},
+    {"user_id": "u001", "name": "Sample User 1", "department": "Operations", "clearance": "Top Secret"},
+    {"user_id": "u002", "name": "Sample User 2", "department": "Intelligence Analysis", "clearance": "Top Secret"},
+    {"user_id": "u003", "name": "Sample User 3", "department": "IT Security", "clearance": "Secret"},
+    {"user_id": "u004", "name": "Sample User 4", "department": "Research", "clearance": "Secret"},
+    {"user_id": "u005", "name": "Sample User 5", "department": "Communications", "clearance": "Confidential"},
+    {"user_id": "u006", "name": "Sample User 6", "department": "Human Resources", "clearance": "Confidential"},
+    {"user_id": "u007", "name": "Sample User 7", "department": "Operations", "clearance": "Top Secret"},
+    {"user_id": "u008", "name": "Sample User 8", "department": "Finance", "clearance": "Secret"},
 ]
+
+CI_ASSETS = [
+    ("a001", "/classified/ops/mission-reports/", "Top Secret"),
+    ("a002", "/classified/intel/source-registry/", "Top Secret"),
+    ("a003", "/classified/comms/intercepts/", "Secret"),
+    ("a004", "/restricted/hr/personnel-files/", "Confidential"),
+    ("a005", "/classified/research/biodefense/", "Secret"),
+    ("a006", "/classified/ops/agent-covers/", "Top Secret"),
+]
+
+
+def _rank(level: str) -> int:
+    return CLEARANCE_RANK[ClearanceLevel(level)]
+
+
+def _cleared_assets(user: dict) -> list[tuple[str, str, str]]:
+    return [a for a in CI_ASSETS if _rank(a[2]) <= _rank(user["clearance"])]
+
 
 # Generate access log events
 def _generate_ci_logs() -> list[dict]:
     logs = []
-    assets = [
-        ("a001", "/classified/ops/mission-reports/", "Top Secret"),
-        ("a002", "/classified/intel/source-registry/", "Top Secret"),
-        ("a003", "/classified/comms/intercepts/", "Secret"),
-        ("a004", "/restricted/hr/personnel-files/", "Confidential"),
-        ("a005", "/classified/research/biodefense/", "Secret"),
-        ("a006", "/classified/ops/agent-covers/", "Top Secret"),
-    ]
 
     for day_offset in range(7):
         for user in CI_PERSONNEL:
@@ -101,7 +122,7 @@ def _generate_ci_logs() -> list[dict]:
                 hour = random.randint(8, 17)
                 minute = random.randint(0, 59)
                 ts = base_time.replace(hour=hour, minute=minute)
-                asset = random.choice(assets)
+                asset = random.choice(_cleared_assets(user))
                 logs.append({
                     "user_id": uid,
                     "event_type": "file_access",
@@ -126,7 +147,7 @@ def _generate_ci_logs() -> list[dict]:
                 "timestamp": base_time.replace(hour=login_hour, minute=random.randint(0, 30)),
             })
 
-    # Anomalous activity for u004 (Elena Volkov) — insider threat indicators
+    # Unusual activity for u004: insider threat indicators
     for day_offset in range(3):
         base = _past(24 * (3 - day_offset))
 
@@ -139,7 +160,7 @@ def _generate_ci_logs() -> list[dict]:
 
         # High-volume file access (30+ files)
         for i in range(35):
-            asset = random.choice(assets)
+            asset = random.choice(CI_ASSETS)
             logs.append({
                 "user_id": "u004", "event_type": "file_access", "status": "success",
                 "asset_id": asset[0], "asset_path": asset[1], "bytes_out": 0, "flagged": True,
@@ -154,7 +175,7 @@ def _generate_ci_logs() -> list[dict]:
             "timestamp": base.replace(hour=23, minute=55),
         })
 
-    # Anomalous activity for u007 (Dmitri Petrov) — failed logins + clearance violations
+    # Unusual activity for u007: failed logins + clearance violations
     for day_offset in range(5):
         base = _past(24 * (5 - day_offset))
 
@@ -179,7 +200,7 @@ def _generate_ci_logs() -> list[dict]:
             "timestamp": base.replace(hour=15, minute=5),
         })
 
-    # u008 (Lisa Patel) — moderate risk: occasional off-hours
+    # u008: moderate risk: occasional off-hours
     logs.append({
         "user_id": "u008", "event_type": "login", "status": "success",
         "asset_id": "", "asset_path": "", "bytes_out": 0, "flagged": True,
@@ -194,11 +215,43 @@ def _generate_ci_logs() -> list[dict]:
     return logs
 
 
+def analyse_ci_logs(logs: list[dict]) -> tuple[list[dict], dict[str, float]]:
+    """Run the insider threat rules on the logs.
+
+    Returns one alert per person and rule, and a risk score per person.
+    """
+    events = [{**log, "timestamp": log["timestamp"].isoformat()} for log in sorted(logs, key=lambda x: x["timestamp"])]
+    hits = detect_anomalies(
+        events,
+        personnel={p["user_id"]: p for p in CI_PERSONNEL},
+        assets={a: {"path": path, "required_clearance": level} for a, path, level in CI_ASSETS},
+        approvals={p["user_id"]: {a[0] for a in _cleared_assets(p)} for p in CI_PERSONNEL},
+    )
+    grouped: dict[tuple[str, str], list] = {}
+    for hit in hits:
+        grouped.setdefault((hit.user_id, hit.alert_type.value), []).append(hit)
+    alerts = [
+        {"user_id": user, "alert_type": kind, "risk_score": group[0].risk_score,
+         "description": f"[SAMPLE] {user}: {kind.replace('_', ' ')}, {len(group)} events. Latest: {group[-1].details}"}
+        for (user, kind), group in grouped.items()
+    ]
+    scores = {p["user_id"]: compute_user_risk_score(hits, p["user_id"]) for p in CI_PERSONNEL}
+    return alerts, scores
+
+
+def _tier(score: float) -> str:
+    return "critical" if score >= 85 else "high" if score >= 65 else "medium" if score >= 40 else "low"
+
+
 async def seed():
-    """Insert sample data into the database."""
+    """Insert sample data into the database. Does nothing if it is already there."""
     await init_db()
 
     async with async_session() as db:
+        if (await db.execute(select(CounterIntelPersonnel.id).limit(1))).first():
+            print("Sample data is already loaded. Delete data/osiris.db to start again.")
+            return
+
         # ── WMD Facilities ──
         facility_ids = []
         for f in WMD_FACILITIES:
@@ -235,17 +288,24 @@ async def seed():
                 entity_ids="[]", feed_source="seed",
             ))
 
-        # ── Counterintel Personnel ──
+        # ── Counterintel: alerts and scores come from the detection rules ──
+        ci_logs = _generate_ci_logs()
+        ci_alerts, ci_scores = analyse_ci_logs(ci_logs)
+        for a in ci_alerts:
+            db.add(Alert(
+                module="counterintel", alert_type=a["alert_type"], risk_score=a["risk_score"],
+                risk_tier=_tier(a["risk_score"]), description=a["description"],
+            ))
+
         for p in CI_PERSONNEL:
             db.add(CounterIntelPersonnel(
                 user_id=p["user_id"], name=p["name"], department=p["department"],
-                clearance=p["clearance"], risk_score=p["risk_score"],
-                alert_count=p["alert_count"],
+                clearance=p["clearance"], risk_score=ci_scores[p["user_id"]],
+                alert_count=sum(a["user_id"] == p["user_id"] for a in ci_alerts),
                 last_activity=_past(random.randint(1, 24)),
             ))
 
         # ── Counterintel Access Logs ──
-        ci_logs = _generate_ci_logs()
         for log in ci_logs:
             db.add(CounterIntelAccessLog(
                 user_id=log["user_id"], event_type=log["event_type"],
@@ -257,7 +317,7 @@ async def seed():
         await db.commit()
 
     print(f"Seeded: {len(WMD_FACILITIES)} facilities, {len(WMD_INDICATORS)} indicators, "
-          f"{len(WMD_SIGNALS)} WMD signals, {len(CI_PERSONNEL)} personnel, {len(ci_logs)} access logs")
+          f"{len(WMD_SIGNALS)} WMD signals, {len(CI_PERSONNEL)} personnel, {len(ci_logs)} access logs, {len(ci_alerts)} alerts")
 
 
 if __name__ == "__main__":

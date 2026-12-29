@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
 
@@ -15,7 +15,14 @@ export function useWebSocket(channel: string = "dashboard") {
   const [lastMessage, setLastMessage] = useState<WSMessage | null>(null);
   const reconnectTimeout = useRef<NodeJS.Timeout>(undefined);
 
-  const connect = useCallback(() => {
+  useEffect(() => {
+    let stopped = false;
+
+    function retry() {
+      if (!stopped) reconnectTimeout.current = setTimeout(connect, 3000);
+    }
+
+    function connect() {
     try {
       const socket = new WebSocket(`${WS_URL}/ws/${channel}`);
 
@@ -34,8 +41,7 @@ export function useWebSocket(channel: string = "dashboard") {
 
       socket.onclose = () => {
         setConnected(false);
-        // Reconnect after 3 seconds
-        reconnectTimeout.current = setTimeout(connect, 3000);
+        retry();
       };
 
       socket.onerror = () => {
@@ -44,17 +50,17 @@ export function useWebSocket(channel: string = "dashboard") {
 
       ws.current = socket;
     } catch {
-      reconnectTimeout.current = setTimeout(connect, 3000);
+      retry();
     }
-  }, [channel]);
+    }
 
-  useEffect(() => {
     connect();
     return () => {
+      stopped = true;
       if (reconnectTimeout.current) clearTimeout(reconnectTimeout.current);
       ws.current?.close();
     };
-  }, [connect]);
+  }, [channel]);
 
   return { connected, lastMessage };
 }

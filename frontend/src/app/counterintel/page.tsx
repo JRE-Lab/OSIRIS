@@ -67,6 +67,7 @@ export default function CounterIntelPage() {
         <p className="text-sm text-gray-400 mt-1">
           7-rule insider threat detection: failed logins, off-hours access, clearance violations, data exfiltration
         </p>
+        <p className="text-xs text-violet-300 mt-2">Sample data. The people and events are fictional. Alerts and scores come from running the rules on them.</p>
       </div>
 
       {/* Summary Cards */}

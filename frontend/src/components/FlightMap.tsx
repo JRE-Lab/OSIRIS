@@ -114,11 +114,13 @@ export default function FlightMap({
         center,
         zoom,
         zoomControl: true,
-        attributionControl: false,
+        attributionControl: true,
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
+        className: "dark-tiles",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
 
       pathLayer.current = L.layerGroup().addTo(map);
@@ -173,7 +175,7 @@ export default function FlightMap({
           ? `<br/><b>Route:</b> ${f.origin_airport} → ${f.dest_airport}`
           : "";
         const airlineInfo = f.airline ? `<br/><b>Airline:</b> ${f.airline}` : "";
-        const sourceTag = f.feed_source === "opensky" ? "Global ADS-B" : "FAA Domestic";
+        const sourceTag = f.feed_source === "opensky" ? "World query" : "US query";
 
         marker.bindPopup(
           `<div style="color:#000;font-size:12px;min-width:180px;">

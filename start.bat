@@ -40,20 +40,25 @@ if not exist "data" mkdir data
 
 :: Install Python deps if needed
 echo [1/4] Checking Python dependencies...
-pip install -q pydantic-settings fastapi "uvicorn[standard]" sqlalchemy aiosqlite httpx apscheduler feedparser anthropic networkx websockets 2>nul
+python -m pip install -q -e .
+if errorlevel 1 (
+    echo [ERROR] Python packages failed to install.
+    pause
+    exit /b 1
+)
 
 :: Install Node deps if needed
 echo [2/4] Checking Node.js dependencies...
 cd frontend
 if not exist "node_modules" (
     echo       Installing frontend packages...
-    npm install --silent 2>nul
+    call npm ci
 )
 cd ..
 
 :: Start Backend
 echo [3/4] Starting backend on port 8000...
-start "OSIRIS Backend" cmd /c "python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+start "OSIRIS Backend" cmd /c "python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000"
 
 :: Wait for backend
 timeout /t 3 /nobreak >nul

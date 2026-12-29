@@ -4,11 +4,12 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from backend.core.auth import _verify_token, check_auth_config, get_current_user
 from backend.core.config import settings
 from backend.core.database import init_db
 from backend.core.event_bus import event_bus
@@ -80,6 +81,7 @@ async def _push_alert_to_ws(data: dict):
 async def lifespan(app: FastAPI):
     # Startup
     logger.info("OSIRIS v1.4.0 starting...")
+    check_auth_config()
     await init_db()
     logger.info("Database initialized")
 
@@ -172,33 +174,31 @@ app.add_middleware(
 # Rate limiting
 app.add_middleware(BaseHTTPMiddleware, dispatch=rate_limit_middleware)
 
+# Every data route needs a token when AUTH_ENABLED=true. Sign-in and health stay open.
+protected = [Depends(get_current_user)]
+
+
+def websocket_allowed(websocket: WebSocket) -> bool:
+    return not settings.auth_enabled or _verify_token(websocket.query_params.get("token", "")) is not None
+
+
 # REST Routes
-app.include_router(dashboard.router, prefix="/api")
-app.include_router(entities.router, prefix="/api")
-app.include_router(signals.router, prefix="/api")
-app.include_router(alerts.router, prefix="/api")
-app.include_router(reports.router, prefix="/api")
-app.include_router(modules.router, prefix="/api")
+app.include_router(dashboard.router, prefix="/api", dependencies=protected)
+app.include_router(entities.router, prefix="/api", dependencies=protected)
+app.include_router(signals.router, prefix="/api", dependencies=protected)
+app.include_router(alerts.router, prefix="/api", dependencies=protected)
+app.include_router(reports.router, prefix="/api", dependencies=protected)
+app.include_router(modules.router, prefix="/api", dependencies=protected)
 app.include_router(auth_routes.router, prefix="/api")
 app.include_router(admin_routes.router, prefix="/api")
-app.include_router(integrations.router, prefix="/api")
+app.include_router(integrations.router, prefix="/api", dependencies=protected)
 
 
 # ──────────────────────────────────────────────
 # WebSocket Endpoints
 # ──────────────────────────────────────────────
 
-@app.websocket("/ws/{channel}")
-async def websocket_endpoint(websocket: WebSocket, channel: str):
-    await ws_manager.connect(websocket, channel)
-    try:
-        while True:
-            # Keep connection alive, handle client messages
-            data = await websocket.receive_text()
-            # Client can send ping/subscribe messages
-    except WebSocketDisconnect:
-        ws_manager.disconnect(websocket, channel)
-
+# The general channel route is registered at the end so it does not hide /ws/sdr.
 
 # ──────────────────────────────────────────────
 # Health & Feed Routes
@@ -214,12 +214,12 @@ async def health():
     }
 
 
-@app.get("/api/feeds/status")
+@app.get("/api/feeds/status", dependencies=protected)
 async def feeds_status():
     return {name: s.model_dump() for name, s in feed_manager.get_all_status().items()}
 
 
-@app.post("/api/feeds/{feed_name}/toggle")
+@app.post("/api/feeds/{feed_name}/toggle", dependencies=protected)
 async def toggle_feed(feed_name: str, enabled: bool = True):
     success = feed_manager.toggle_feed(feed_name, enabled)
     if not success:
@@ -234,6 +234,9 @@ async def toggle_feed(feed_name: str, enabled: bool = True):
 
 @app.websocket("/ws/sdr")
 async def sdr_websocket(websocket: WebSocket):
+    if not websocket_allowed(websocket):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     queue = sdr_stream.subscribe()
     try:
@@ -249,25 +252,25 @@ async def sdr_websocket(websocket: WebSocket):
         sdr_stream.unsubscribe(queue)
 
 
-@app.post("/api/sdr/start")
+@app.post("/api/sdr/start", dependencies=protected)
 async def start_sdr(center_freq: int = 100_000_000, sample_rate: int = 2_048_000):
     await sdr_stream.start(center_freq, sample_rate)
     return {"status": "started", "center_freq": center_freq}
 
 
-@app.post("/api/sdr/stop")
+@app.post("/api/sdr/stop", dependencies=protected)
 async def stop_sdr():
     await sdr_stream.stop()
     return {"status": "stopped"}
 
 
-@app.post("/api/sdr/frequency")
+@app.post("/api/sdr/frequency", dependencies=protected)
 async def set_sdr_frequency(freq: int):
     await sdr_stream.set_frequency(freq)
     return {"center_freq": freq}
 
 
-@app.get("/api/sdr/status")
+@app.get("/api/sdr/status", dependencies=protected)
 async def sdr_status():
     return {"active": sdr_stream.active, "center_freq": sdr_stream._center_freq, "sample_rate": sdr_stream._sample_rate}
 
@@ -276,14 +279,29 @@ async def sdr_status():
 # Translation & Sentiment Analysis
 # ──────────────────────────────────────────────
 
-@app.post("/api/translate")
+@app.post("/api/translate", dependencies=protected)
 async def translate_text(text: str = ""):
     return await detect_and_translate(text)
 
 
-@app.post("/api/analyze-sentiment")
+@app.post("/api/analyze-sentiment", dependencies=protected)
 async def sentiment_analysis(text: str = ""):
     return await analyze_sentiment(text)
+
+
+@app.websocket("/ws/{channel}")
+async def websocket_endpoint(websocket: WebSocket, channel: str):
+    if not websocket_allowed(websocket):
+        await websocket.close(code=1008)
+        return
+    await ws_manager.connect(websocket, channel)
+    try:
+        while True:
+            # Keep connection alive, handle client messages
+            data = await websocket.receive_text()
+            # Client can send ping/subscribe messages
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket, channel)
 
 
 # ──────────────────────────────────────────────

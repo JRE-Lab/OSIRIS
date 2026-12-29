@@ -18,10 +18,11 @@ class BaseFeed(ABC):
     enabled: bool = True
 
     def __init__(self):
-        self.status: str = "idle"  # idle|connected|error|disabled
+        self.status: str = "idle"  # idle|connected|sample|error|disabled
         self.last_fetch: datetime | None = None
         self.signal_count: int = 0
         self.error_message: str = ""
+        self.is_sample: bool = False  # set by feeds that fall back to made-up data
 
     @abstractmethod
     async def fetch(self) -> list[dict[str, Any]]:
@@ -42,7 +43,11 @@ class BaseFeed(ABC):
         try:
             raw = await self.fetch()
             signals = await self.normalize(raw)
-            self.status = "connected"
+            if self.is_sample:
+                for sig in signals:
+                    sig["summary"] = f"[SAMPLE] {sig.get('summary', '')}"
+                    sig["raw_data"] = {**sig.get("raw_data", {}), "sample": True}
+            self.status = "sample" if self.is_sample else "connected"
             self.last_fetch = datetime.now(timezone.utc)
             self.signal_count += len(signals)
             self.error_message = ""

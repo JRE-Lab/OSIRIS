@@ -1,10 +1,11 @@
-"""JWT authentication and authorization for OSIRIS."""
+"""Token authentication and authorization for OSIRIS."""
 from __future__ import annotations
 
 import hashlib
 import hmac
 import json
 import logging
+import secrets
 import time
 from datetime import datetime, timezone
 
@@ -25,10 +26,12 @@ def _load_users() -> dict:
         with open(_USERS_FILE, "r") as f:
             return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
-        # Create default admin user
+        # First start with auth on: create the admin from ADMIN_PASSWORD. There is no default.
+        if len(settings.admin_password) < 12:
+            raise RuntimeError("Set ADMIN_PASSWORD (12 characters or more) before enabling auth")
         default_users = {
             "admin": {
-                "password_hash": _hash_password("osiris-admin"),
+                "password_hash": _hash_password(settings.admin_password),
                 "role": "admin",
                 "name": "Administrator",
                 "created_at": datetime.now(timezone.utc).isoformat(),
@@ -43,8 +46,26 @@ def _save_users(users: dict):
     with open(_USERS_FILE, "w") as f:
         json.dump(users, f, indent=2)
 
+def _scrypt(password: str, salt: bytes) -> bytes:
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
+
 def _hash_password(password: str) -> str:
-    return hashlib.sha256((password + settings.secret_key).encode()).hexdigest()
+    salt = secrets.token_bytes(16)
+    return f"scrypt${salt.hex()}${_scrypt(password, salt).hex()}"
+
+def _check_password(password: str, stored: str) -> bool:
+    try:
+        scheme, salt, digest = stored.split("$")
+        return scheme == "scrypt" and hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)).hex(), digest)
+    except ValueError:
+        return False
+
+def check_auth_config() -> None:
+    """Refuse to start with auth on and no real signing key."""
+    if settings.auth_enabled:
+        if len(settings.secret_key) < 32:
+            raise RuntimeError("Set SECRET_KEY to a random value of 32 characters or more")
+        _load_users()
 
 def _create_token(username: str, role: str) -> str:
     """Create a simple JWT-like token (HMAC-SHA256 signed)."""
@@ -61,6 +82,8 @@ def _create_token(username: str, role: str) -> str:
 
 def _verify_token(token: str) -> dict | None:
     """Verify and decode a token."""
+    if not settings.secret_key:
+        return None
     try:
         import base64
         parts = token.split(".")
@@ -87,7 +110,7 @@ def authenticate(username: str, password: str) -> dict | None:
     user = users.get(username)
     if not user:
         return None
-    if user["password_hash"] != _hash_password(password):
+    if not _check_password(password, user["password_hash"]):
         return None
     token = _create_token(username, user["role"])
     return {"token": token, "username": username, "role": user["role"], "name": user.get("name", username)}

@@ -55,6 +55,7 @@ export default function WmdPage() {
         <p className="text-sm text-gray-400 mt-1">
           Weapons of Mass Destruction proliferation tracking, facility monitoring, and I&W indicators
         </p>
+        <p className="text-xs text-violet-300 mt-2">Sites, scores and indicators here are fictional sample data. News items come from live feeds unless marked [SAMPLE].</p>
       </div>
 
       {/* Summary Cards */}

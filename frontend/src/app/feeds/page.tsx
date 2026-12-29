@@ -6,6 +6,7 @@ import { formatTimeAgo } from "@/lib/utils";
 
 const STATUS_COLORS: Record<string, string> = {
   connected: "#22c55e",
+  sample: "#a78bfa",
   idle: "#eab308",
   error: "#ef4444",
   disabled: "#64748b",
@@ -46,7 +47,7 @@ export default function FeedsPage() {
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-200 uppercase">{name}</p>
                 <p className="text-xs text-gray-500">
-                  Status: {feed.status} &middot; Signals: {feed.signal_count}
+                  Status: {feed.status === "sample" ? "sample data" : feed.status} &middot; Signals: {feed.signal_count}
                   {feed.last_fetch && ` · Last fetch: ${formatTimeAgo(feed.last_fetch)}`}
                   {feed.error_message && <span className="text-red-400"> · {feed.error_message}</span>}
                 </p>

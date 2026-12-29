@@ -55,6 +55,7 @@ class AISFeed(BaseFeed):
         """Fetch AIS data from real WebSocket or generate demo data."""
         if settings.aisstream_api_key:
             return await self._fetch_real()
+        self.is_sample = True
         return self._fetch_demo()
 
     async def _fetch_real(self) -> list[dict]:

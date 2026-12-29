@@ -59,6 +59,7 @@ class TelegramFeed(BaseFeed):
         """Fetch recent messages from monitored channels."""
         client = await self._get_client()
         if not client:
+            self.is_sample = True
             return self._fetch_demo()
 
         messages = []

@@ -16,6 +16,8 @@ frontend/out/
 data/osiris.db
 data/uploads/
 data/backups/
+data/users.json
+data/*.jsonl
 *.db-journal
 
 # Environment

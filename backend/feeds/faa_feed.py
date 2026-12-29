@@ -133,10 +133,10 @@ class FAAFlightFeed(BaseFeed):
         # 1. Try OpenSky for US-only flights
         try:
             results = await self._fetch_opensky_us()
-            self._demo_mode = False
+            self._demo_mode = self.is_sample = False
         except Exception:
             logger.warning("FAA feed: OpenSky US bbox unavailable, using demo data")
-            self._demo_mode = True
+            self._demo_mode = self.is_sample = True
             results = _generate_demo_flights(40)
 
         # 2. Try FAA TFR feed (best-effort, non-blocking)
@@ -268,11 +268,10 @@ class FAAFlightFeed(BaseFeed):
 
             label = callsign if callsign else icao24
             status = "on ground" if on_ground else f"FL{int(alt_ft / 100):03d}"
-            demo_tag = " [DEMO]" if item.get("demo_mode") else ""
 
             summary = (
                 f"FAA Track: {label} ({origin}) at ({lat:.4f}, {lon:.4f}) "
-                f"{status} {vel_kts:.0f}kts hdg {heading:.0f}{demo_tag}"
+                f"{status} {vel_kts:.0f}kts hdg {heading:.0f}"
             )
 
             raw = {

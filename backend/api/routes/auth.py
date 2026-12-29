@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from backend.core.config import settings
 from backend.core.auth import authenticate, create_user, delete_user, list_users, get_current_user, require_admin
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -20,6 +21,8 @@ class CreateUserRequest(BaseModel):
 
 @router.post("/login")
 async def login(body: LoginRequest):
+    if not settings.auth_enabled:
+        raise HTTPException(status_code=404, detail="Authentication is turned off")
     result = authenticate(body.username, body.password)
     if not result:
         raise HTTPException(status_code=401, detail="Invalid credentials")

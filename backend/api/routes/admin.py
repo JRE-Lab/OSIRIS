@@ -1,7 +1,9 @@
 """Admin API routes — audit logs, backup management."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import re
+
+from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import require_admin
 from backend.core.audit import get_recent_events, get_user_events
@@ -30,6 +32,8 @@ async def trigger_backup(admin: dict = Depends(require_admin)):
 
 @router.post("/backups/{filename}/restore")
 async def do_restore(filename: str, admin: dict = Depends(require_admin)):
+    if not re.fullmatch(r"osiris_\d{8}_\d{6}\.db", filename):
+        raise HTTPException(status_code=400, detail="Invalid backup name")
     if restore_backup(filename):
         return {"message": f"Restored from {filename}"}
     return {"error": "Restore failed"}

@@ -1,17 +1,18 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "osiris"
-version = "1.0.0"
-description = "OSIRIS — Operational Signal Integration, Reporting & Intelligence Synthesis"
+version = "1.4.0"
+description = "OSIRIS: Operational Signal Integration, Reporting & Intelligence Synthesis"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
     "websockets>=13.0",
     "sqlalchemy[asyncio]>=2.0.35",
+    "greenlet>=3.0",
     "aiosqlite>=0.20.0",
     "alembic>=1.14.0",
     "anthropic>=0.40.0",
@@ -24,12 +25,14 @@ dependencies = [
     "matplotlib>=3.9.0",
     "feedparser>=6.0.11",
     "pydantic>=2.10.0",
+    "pyyaml>=6.0",
     "pydantic-settings>=2.6.0",
     "python-dotenv>=1.0.1",
     "tabulate>=0.9.0",
 ]
 
 [project.optional-dependencies]
+dev = ["pytest>=8"]
 sdr = ["pyrtlsdr>=0.3.0"]
 geo = ["rasterio>=1.4.0", "shapely>=2.0.6", "geojson>=3.1.0", "sentinelsat>=1.2.1"]
 all = ["osiris[sdr,geo]"]
@@ -39,3 +42,7 @@ osiris = "backend.main:cli"
 
 [tool.setuptools.packages.find]
 include = ["backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
