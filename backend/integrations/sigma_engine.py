@@ -115,19 +115,18 @@ def _evaluate_condition(condition: str, results: dict[str, bool]) -> bool:
     cond = condition.strip().lower()
 
     # Handle simple conditions
-    if cond in results:
-        return results[cond]
+    lowered = {k.lower(): v for k, v in results.items()}
+    if cond in lowered:
+        return lowered[cond]
 
     # Handle 'X and Y', 'X or Y', 'not X', '1 of X*', 'all of X*'
     if " and " in cond:
-        parts = [p.strip() for p in cond.split(" and ")]
-        return all(results.get(p, False) for p in parts)
+        return all(_evaluate_condition(part, results) for part in cond.split(" and "))
     if " or " in cond:
-        parts = [p.strip() for p in cond.split(" or ")]
-        return any(results.get(p, False) for p in parts)
+        return any(_evaluate_condition(part, results) for part in cond.split(" or "))
     if cond.startswith("not "):
         inner = cond[4:].strip()
-        return not results.get(inner, False)
+        return not _evaluate_condition(inner, results)
     if cond.startswith("1 of "):
         pattern = cond[5:].replace("*", "")
         return any(v for k, v in results.items() if k.startswith(pattern))
@@ -136,8 +135,8 @@ def _evaluate_condition(condition: str, results: dict[str, bool]) -> bool:
         matching = {k: v for k, v in results.items() if k.startswith(pattern)}
         return bool(matching) and all(matching.values())
 
-    # Default: any selection matches
-    return any(results.values())
+    # A condition we cannot read never matches, so it cannot raise false alerts
+    return False
 
 
 class SigmaEngine:

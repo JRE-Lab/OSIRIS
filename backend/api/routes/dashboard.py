@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.database import Alert, Entity, Signal, get_session
 from backend.core.schemas import AlertResponse, DashboardStats
+from backend.feeds.manager import feed_manager
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -76,6 +77,6 @@ async def get_dashboard(db: AsyncSession = Depends(get_session)):
         alerts_by_tier=alerts_by_tier,
         signals_by_module=signals_by_module,
         recent_alerts=recent_alerts,
-        feed_status={},  # Populated by feed manager
+        feed_status={name: s.status for name, s in feed_manager.get_all_status().items()},
         threat_level=threat_level,
     )

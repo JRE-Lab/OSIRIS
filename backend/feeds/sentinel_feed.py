@@ -58,7 +58,10 @@ class SentinelFeed(BaseFeed):
         """Search for recent Sentinel-2 imagery over monitored ROIs."""
         token = await self._get_token()
         if not token:
+            self.is_sample = True
             return self._fetch_demo()
+
+        self.is_sample = False
 
         results = []
         # Load ROIs from geospatial module

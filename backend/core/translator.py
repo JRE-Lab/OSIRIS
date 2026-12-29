@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 
-from backend.core.ai_engine import ai_engine, _check_budget, _record_cost
+from backend.core.ai_engine import ai_engine, _check_budget, _record_cost, _text
 from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ Text:
         cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
         _record_cost(cost)
 
-        content = response.content[0].text.strip()
+        content = _text(response).strip()
         if content.startswith("```"):
             content = content.split("\n", 1)[1].rsplit("```", 1)[0]
         result = json.loads(content)
@@ -66,7 +66,7 @@ Text:
         cost = (response.usage.input_tokens * 3 + response.usage.output_tokens * 15) / 1_000_000
         _record_cost(cost)
 
-        content = response.content[0].text.strip()
+        content = _text(response).strip()
         if content.startswith("```"):
             content = content.split("\n", 1)[1].rsplit("```", 1)[0]
         return json.loads(content)

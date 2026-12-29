@@ -50,6 +50,7 @@ class RedditFeed(BaseFeed):
             return []
 
         all_posts: list[dict[str, Any]] = []
+        failed = 0
 
         async with httpx.AsyncClient(
             timeout=20,
@@ -83,10 +84,14 @@ class RedditFeed(BaseFeed):
                             all_posts.append(post)
 
                 except httpx.HTTPStatusError as e:
+                    failed += 1
                     logger.debug("Reddit r/%s returned %s", sub, e.response.status_code)
                 except Exception as e:
+                    failed += 1
                     logger.debug("Reddit r/%s fetch error: %s", sub, e)
 
+        if failed == len(_SUBREDDITS):
+            raise RuntimeError("Reddit refused every request. It now blocks most use without an API key.")
         return all_posts
 
     async def normalize(self, raw_data: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -48,7 +48,7 @@ class OFACFeed(BaseFeed):
 
     async def fetch(self) -> list[dict[str, Any]]:
         """Fetch SDN CSV from Treasury.gov and parse entries."""
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
             resp = await client.get(SDN_CSV_URL)
             resp.raise_for_status()
             text = resp.text

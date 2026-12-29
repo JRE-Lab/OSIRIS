@@ -225,7 +225,7 @@ class DashboardStats(BaseModel):
 class FeedStatus(BaseModel):
     name: str
     enabled: bool
-    status: str  # connected|error|disabled|idle
+    status: str  # connected|sample|error|disabled|idle
     last_fetch: datetime | None = None
     signal_count: int = 0
     error_message: str = ""

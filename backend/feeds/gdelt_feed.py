@@ -34,7 +34,7 @@ class GDELTFeed(BaseFeed):
 
     async def fetch(self) -> list[dict[str, Any]]:
         params = {
-            "query": "conflict OR crisis OR protest OR attack OR sanctions",
+            "query": "(conflict OR crisis OR protest OR attack OR sanctions)",
             "mode": "artlist",
             "maxrecords": "50",
             "format": "json",
@@ -60,9 +60,8 @@ class GDELTFeed(BaseFeed):
                     self._seen_urls = set(list(self._seen_urls)[-5000:])
 
                 return new_articles
-        except Exception:
-            logger.exception("GDELT fetch failed")
-            return []
+        except (httpx.HTTPError, ValueError) as exc:
+            raise RuntimeError(f"GDELT request failed: {exc!r}") from exc
 
     async def normalize(self, raw_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
         signals = []

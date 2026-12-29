@@ -181,12 +181,15 @@ class OpenSkyFeed(BaseFeed):
 
     async def fetch(self) -> list[dict[str, Any]]:
         try:
-            return await self._fetch_live()
+            states = await self._fetch_live()
+            self._demo_mode = self.is_sample = False
+            return states
         except Exception:
             logger.warning("OpenSky API unavailable, falling back to demo data")
 
         # Demo / fallback
         self._demo_mode = True
+        self.is_sample = True
         fleet = self._ensure_demo_aircraft()
         return [a.tick() for a in fleet]
 

@@ -41,3 +41,8 @@ body {
 ::selection {
   background: rgba(245, 158, 11, 0.3);
 }
+
+/* Darken the standard OpenStreetMap tiles to match the dashboard. */
+.dark-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+}

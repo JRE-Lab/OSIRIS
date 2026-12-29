@@ -100,7 +100,7 @@ export default function FlightsPage() {
         <div>
           <h1 className="text-2xl font-bold">Flight Tracking</h1>
           <p className="text-sm text-gray-400 mt-1">
-            Live ADS-B aircraft positions — OpenSky Global + FAA Domestic
+            Aircraft positions from the OpenSky Network. Made-up flights replace them if it cannot be reached, marked [SAMPLE].
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -255,7 +255,7 @@ export default function FlightsPage() {
                           ? "bg-purple-500/20 text-purple-400"
                           : "bg-blue-500/20 text-blue-400"
                       }`}>
-                        {f.feed_source === "opensky" ? "ADS-B" : "FAA"}
+                        {f.feed_source === "opensky" ? "World" : "US"}
                       </span>
                     </td>
                   </tr>
